@@ -1,10 +1,8 @@
 <script setup lang="ts">
 const adminRole = inject<Ref<string | null>>('adminRole', ref(null))
 
-const isEditor = computed(() => {
-  const role = adminRole.value
-  return role === 'editor' || role === 'superadmin'
-})
+const isEditor = computed(() => canAccessEditorFeatures(adminRole.value))
+const showUserAdmin = computed(() => isSuperadmin(adminRole.value))
 </script>
 
 <template>
@@ -38,6 +36,13 @@ const isEditor = computed(() => {
       </NuxtLink>
       <NuxtLink to="/admin/newsletter" class="admin-nav-link">
         <i class="pi pi-envelope" /> Рассылка
+      </NuxtLink>
+    </template>
+
+    <template v-if="showUserAdmin">
+      <div class="admin-nav-group">Доступ</div>
+      <NuxtLink to="/admin/users" class="admin-nav-link">
+        <i class="pi pi-users" /> Администраторы
       </NuxtLink>
     </template>
   </nav>

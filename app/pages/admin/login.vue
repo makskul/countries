@@ -22,8 +22,7 @@ async function login() {
     })
     await navigateTo('/admin')
   } catch (e: unknown) {
-    const err = e as { data?: { message?: string }; message?: string }
-    error.value = err.data?.message ?? err.message ?? 'Ошибка входа'
+    error.value = adminLoginErrorRu(e)
   } finally {
     loading.value = false
   }

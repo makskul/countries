@@ -2,6 +2,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { serverSupabaseClient } from '#supabase/server'
 import type { AdminRole, AdminUserRow } from '~/types/database.types'
 
+/**
+ * Admin roles (table `admin_users.role`):
+ * - moderator: reviews, dashboard, moderation log
+ * - editor: + countries/cities CMS, leads, newsletter
+ * - superadmin: all routes; only role that can manage `admin_users`
+ * `options.roles` gates endpoints; superadmin bypasses the list.
+ */
+
 type RequireAdminOptions = {
   roles?: AdminRole[]
 }
@@ -33,6 +41,10 @@ export async function requireAdmin(event: H3Event, options?: RequireAdminOptions
 
   const adminRow = admin as AdminUserRow
 
+  if (adminRow.is_active === false) {
+    throw createError({ statusCode: 403, message: 'Admin account is deactivated' })
+  }
+
   if (options?.roles?.length) {
     const allowed = options.roles.includes(adminRow.role) || adminRow.role === 'superadmin'
     if (!allowed) {
@@ -41,6 +53,14 @@ export async function requireAdmin(event: H3Event, options?: RequireAdminOptions
   }
 
   return { user, admin: adminRow, supabaseAdmin: supabaseAdmin as SupabaseClient }
+}
+
+export async function requireSuperAdmin(event: H3Event) {
+  const ctx = await requireAdmin(event)
+  if (ctx.admin.role !== 'superadmin') {
+    throw createError({ statusCode: 403, message: 'Insufficient permissions' })
+  }
+  return ctx
 }
 
 export type ModerationAction =

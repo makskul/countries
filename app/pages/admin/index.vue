@@ -19,10 +19,7 @@ const { data: stats, pending } = await useAsyncData('admin-stats', () =>
 )
 
 const adminRole = inject<Ref<string | null>>('adminRole', ref(null))
-const isEditor = computed(() => {
-  const role = adminRole.value
-  return role === 'editor' || role === 'superadmin'
-})
+const isEditor = computed(() => canAccessEditorFeatures(adminRole.value))
 </script>
 
 <template>

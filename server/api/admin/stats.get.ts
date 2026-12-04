@@ -1,5 +1,6 @@
 export default defineEventHandler(async (event) => {
-  const { supabaseAdmin } = await requireAdmin(event)
+  const { admin, supabaseAdmin } = await requireAdmin(event)
+  const canSeeEditorStats = admin.role === 'editor' || admin.role === 'superadmin'
 
   const [
     pendingRes,
@@ -34,8 +35,8 @@ export default defineEventHandler(async (event) => {
     reviewsToday: todayRes.count ?? 0,
     reviewsWeek: weekRes.count ?? 0,
     reviewsMonth: monthRes.count ?? 0,
-    newsletterCount: newsletterRes.count ?? 0,
-    leadsCount: leadsRes.count ?? 0,
+    newsletterCount: canSeeEditorStats ? (newsletterRes.count ?? 0) : null,
+    leadsCount: canSeeEditorStats ? (leadsRes.count ?? 0) : null,
     topCountries,
   }
 })
