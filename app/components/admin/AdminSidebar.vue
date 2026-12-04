@@ -19,6 +19,9 @@ const showUserAdmin = computed(() => isSuperadmin(adminRole.value))
       <NuxtLink to="/admin/cities" class="admin-nav-link">
         <i class="pi pi-map-marker" /> Города
       </NuxtLink>
+      <NuxtLink to="/admin/posts" class="admin-nav-link">
+        <i class="pi pi-book" /> Блог
+      </NuxtLink>
     </template>
 
     <div class="admin-nav-group">Модерация</div>
@@ -36,6 +39,9 @@ const showUserAdmin = computed(() => isSuperadmin(adminRole.value))
       </NuxtLink>
       <NuxtLink to="/admin/newsletter" class="admin-nav-link">
         <i class="pi pi-envelope" /> Рассылка
+      </NuxtLink>
+      <NuxtLink to="/admin/partners" class="admin-nav-link">
+        <i class="pi pi-link" /> Партнёрки
       </NuxtLink>
     </template>
 

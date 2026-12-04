@@ -5,9 +5,15 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   app: {
     head: {
+      link: [
+        // Hero images come from Unsplash: open the connection early to shave time off LCP.
+        { rel: 'preconnect', href: 'https://images.unsplash.com', crossorigin: '' },
+      ],
       script: [
         {
-          innerHTML: `(function(){var s=document.createElement("script");s.async=1;s.src='https://emrld.ltd/NTQ1NzIx.js?t=545721';document.head.appendChild(s);})();`,
+          // Travelpayouts (Emerald/LinkSwitcher): load on first interaction, or ~4s after page load,
+          // so its ~60 requests do not compete with the page itself.
+          innerHTML: `(function(){var d=0;function l(){if(d)return;d=1;var s=document.createElement("script");s.async=1;s.src='https://emrld.ltd/NTQ1NzIx.js?t=545721';document.head.appendChild(s);}['scroll','mousemove','pointerdown','touchstart','keydown'].forEach(function(n){addEventListener(n,l,{once:true,passive:true});});addEventListener('load',function(){setTimeout(l,4000);});})();`,
           'data-noptimize': '1',
           'data-cfasync': 'false',
         },
@@ -95,6 +101,24 @@ export default defineNuxtConfig({
     sources: [
       '/api/sitemap-urls',
     ],
+  },
+  // Public pages: ISR on Vercel, regenerated at most every 5 min, so most visits skip the
+  // Supabase queries. (`swr: 300` was NOT expiring on Vercel: pages stayed cached for hours.)
+  // Admin, account and API stay uncached.
+  routeRules: {
+    '/': { isr: 300 },
+    '/en': { isr: 300 },
+    '/ru': { isr: 300 },
+    '/countries': { isr: 300 },
+    '/country/**': { isr: 300 },
+    '/en/country/**': { isr: 300 },
+    '/ru/country/**': { isr: 300 },
+    '/blog': { isr: 300 },
+    '/en/blog': { isr: 300 },
+    '/ru/blog': { isr: 300 },
+    '/blog/**': { isr: 300 },
+    '/en/blog/**': { isr: 300 },
+    '/ru/blog/**': { isr: 300 },
   },
   supabase: {
     redirect: false,

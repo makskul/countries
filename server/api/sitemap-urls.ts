@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { COMPARE_PAIR_SLUGS } from '../../app/data/comparePairs'
 import { UA_NAT_LANDING_COUNTRIES } from '../../app/data/natLandingCountries'
 import { isDestinationAllowed } from '../../app/utils/countries'
+import { MIN_INDEXABLE_CITY_REVIEWS } from '../../app/utils/seoThresholds'
 
 // Called by @nuxtjs/sitemap at build time and on-demand
 // Returns SitemapUrl[] for all country + city pages across 3 locales
@@ -44,6 +45,24 @@ export default defineEventHandler(async () => {
     urls.push({ loc: `/ru/country/${slug}`, changefreq: 'daily', priority: 0.8, lastmod })
   }
 
+  // ── 1b. Blog — index + published posts ──────────────────────────────────
+  urls.push({ loc: '/blog',    changefreq: 'weekly', priority: 0.7 })
+  urls.push({ loc: '/en/blog', changefreq: 'weekly', priority: 0.7 })
+  urls.push({ loc: '/ru/blog', changefreq: 'weekly', priority: 0.7 })
+
+  const { data: blogPosts } = await supabase
+    .from('blog_posts')
+    .select('slug, published_at, updated_at')
+    .eq('status', 'published')
+    .order('published_at', { ascending: false })
+
+  for (const post of (blogPosts ?? []) as { slug: string; published_at: string | null; updated_at: string }[]) {
+    const lastmod = (post.updated_at ?? post.published_at ?? '').slice(0, 10) || undefined
+    urls.push({ loc: `/blog/${post.slug}`,    changefreq: 'monthly', priority: 0.6, lastmod })
+    urls.push({ loc: `/en/blog/${post.slug}`, changefreq: 'monthly', priority: 0.6, lastmod })
+    urls.push({ loc: `/ru/blog/${post.slug}`, changefreq: 'monthly', priority: 0.6, lastmod })
+  }
+
   // ── 2. City pages — lastmod = date of latest review per city ────────────
   const { data: cityReviews } = await supabase
     .from('reviews')
@@ -53,13 +72,17 @@ export default defineEventHandler(async () => {
     .order('created_at', { ascending: false })
 
   const cityLastmod: Record<number, string> = {}
+  const cityReviewCount: Record<number, number> = {}
   for (const r of (cityReviews ?? []) as { city_id: number; created_at: string }[]) {
+    cityReviewCount[r.city_id] = (cityReviewCount[r.city_id] ?? 0) + 1
     if (!cityLastmod[r.city_id]) {
       cityLastmod[r.city_id] = r.created_at.slice(0, 10)
     }
   }
 
+  // Thin cities (few reviews) stay out of the sitemap; their pages are noindex too.
   const uniqueCityIds = Object.keys(cityLastmod).map(Number)
+    .filter(id => (cityReviewCount[id] ?? 0) >= MIN_INDEXABLE_CITY_REVIEWS)
 
   if (uniqueCityIds.length > 0) {
     const { data: cities } = await supabase
