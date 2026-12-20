@@ -1,5 +1,11 @@
 import Aura from '@primevue/themes/aura'
 
+const publicCacheRule = {
+  headers: {
+    // Кэш на Vercel CDN живёт 1 час (3600 сек), ещё 24 часа может отдаваться устаревшим, пока в фоне обновляется
+    'cache-control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
+  }
+}
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -106,19 +112,19 @@ export default defineNuxtConfig({
   // Supabase queries. (`swr: 300` was NOT expiring on Vercel: pages stayed cached for hours.)
   // Admin, account and API stay uncached.
   routeRules: {
-    '/': { isr: 300 },
-    '/en': { isr: 300 },
-    '/ru': { isr: 300 },
-    '/countries': { isr: 300 },
-    '/country/**': { isr: 300 },
-    '/en/country/**': { isr: 300 },
-    '/ru/country/**': { isr: 300 },
-    '/blog': { isr: 300 },
-    '/en/blog': { isr: 300 },
-    '/ru/blog': { isr: 300 },
-    '/blog/**': { isr: 300 },
-    '/en/blog/**': { isr: 300 },
-    '/ru/blog/**': { isr: 300 },
+    '/': publicCacheRule,
+    '/en': publicCacheRule,
+    '/ru': publicCacheRule,
+    '/countries': publicCacheRule,
+    '/country/**': publicCacheRule,
+    '/en/country/**': publicCacheRule,
+    '/ru/country/**': publicCacheRule,
+    '/blog': publicCacheRule,
+    '/en/blog': publicCacheRule,
+    '/ru/blog': publicCacheRule,
+    '/blog/**': publicCacheRule,
+    '/en/blog/**': publicCacheRule,
+    '/ru/blog/**': publicCacheRule,
   },
   supabase: {
     redirect: false,
