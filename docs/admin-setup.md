@@ -83,13 +83,22 @@ Secrets: `SUPABASE_URL`, `SUPABASE_ACCESS_TOKEN` **или** `SUPABASE_DB_PASSWOR
 
 ## Роли админки
 
-| Role | Access |
-|------|--------|
-| `moderator` | Reviews, dashboard, moderation log |
-| `editor` | + cities, countries CMS, newsletter |
-| `superadmin` | Full |
+| Role | Доступ в UI / API |
+|------|-------------------|
+| `moderator` | Обзор, отзывы, журнал изменений |
+| `editor` | + страны, города, лиды, рассылка |
+| `superadmin` | Всё выше + раздел **«Администраторы»** (`/admin/users`) |
 
-Вход: `/admin/login`
+Проверка прав: `server/utils/requireAdmin.ts` (опция `roles`, суперадмин всегда проходит). Неактивный админ (`is_active = false`, миграция `021_admin_users_is_active.sql`) не может войти и получает 403 на API.
+
+Вход: `/admin/login` (email + пароль, без саморегистрации).
+
+### Добавить администратора
+
+1. **Первый суперадмин** — `ADMIN_EMAIL` + `ADMIN_PASSWORD` в `.env`, затем `npm run db:deploy` (bootstrap через service role).
+2. **Дальнейшие аккаунты** — войти суперадмином → **Администраторы** → «Добавить» (email, пароль ≥ 8 символов, роль). Создаётся пользователь в Supabase Auth + строка в `admin_users`.
+3. **Деактивация** — «Выключить» (сессия перестаёт проходить `requireAdmin`). **Удаление** — удаляет запись и Auth-пользователя (нельзя удалить себя или последнего активного суперадмина).
+4. **Вручную в SQL** (если нет UI): вставка в `admin_users` с тем же `id`, что у `auth.users`, только через service role / dashboard.
 
 ## Как править контент (для редактора)
 

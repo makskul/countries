@@ -1,12 +1,25 @@
 <script setup lang="ts">
-const adminProfile = ref<{ user: { email?: string }; admin: { role: string } } | null>(null)
+import type { AdminRole } from '~/types/database.types'
+
+const adminProfile = ref<{ user: { email?: string }; admin: { role: AdminRole } } | null>(null)
 const adminRole = computed(() => adminProfile.value?.admin?.role ?? null)
+const roleLabel = computed(() => {
+  const role = adminRole.value
+  return role ? ADMIN_ROLE_LABELS[role] : ''
+})
 provide('adminRole', adminRole)
+
+const client = useSupabaseClient()
 
 try {
   adminProfile.value = await useAdminFetch('/api/admin/me')
 } catch {
   adminProfile.value = null
+  try {
+    await client.auth.signOut()
+  } catch {
+    // ignore
+  }
   await navigateTo('/admin/login')
 }
 
@@ -16,7 +29,6 @@ async function logout() {
   } catch {
     // still clear client session
   }
-  const client = useSupabaseClient()
   await client.auth.signOut()
   await navigateTo('/admin/login')
 }
@@ -28,16 +40,20 @@ async function logout() {
       <div class="admin-sidebar-brand">Triplandr Admin</div>
       <AdminSidebar />
       <div class="admin-sidebar-footer">
-        <div v-if="adminProfile?.user.email" class="admin-user-email">
-          {{ adminProfile.user.email }}
-          <span v-if="adminProfile.admin.role"> · {{ adminProfile.admin.role }}</span>
-        </div>
         <Button label="Выйти" severity="secondary" size="small" text @click="logout" />
       </div>
     </aside>
-    <main class="admin-main">
-      <slot />
-    </main>
+    <div class="admin-content">
+      <header v-if="adminProfile" class="admin-topbar">
+        <div class="admin-topbar-user">
+          <span class="admin-topbar-email">{{ adminProfile.user.email }}</span>
+          <Tag v-if="roleLabel" :value="roleLabel" severity="secondary" />
+        </div>
+      </header>
+      <main class="admin-main">
+        <slot />
+      </main>
+    </div>
     <Toast />
   </div>
 </template>

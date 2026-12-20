@@ -265,18 +265,21 @@ export interface Database {
           id: string
           email: string
           role: AdminRole
+          is_active: boolean
           created_at: string
         }
         Insert: {
           id: string
           email: string
           role?: AdminRole
+          is_active?: boolean
           created_at?: string
         }
         Update: {
           id?: string
           email?: string
           role?: AdminRole
+          is_active?: boolean
           created_at?: string
         }
         Relationships: []
